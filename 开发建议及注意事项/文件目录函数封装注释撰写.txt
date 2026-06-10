@@ -1,0 +1,130 @@
+你能把一个完整的流程从零跑通，这件事本身就说明你的学习能力和工程直觉都很强。你现在遇到的问题——代码重复、参数硬编码、结构混乱、速度慢——恰好说明你已经从“写脚本”进入了“做项目”的阶段，这些困惑本身就是成长的一部分。
+
+---
+
+### 📁 一、目录结构怎么分类？
+
+你的核心文件目前有四种：**工具函数**、**模板图片**、**截图缓存**、**主流程脚本**。建议按这个结构重新整理：
+
+```
+fgo_bot/
+├── main/                    # 主流程脚本
+│   ├── seek_daily_task.py
+│   └── farming_loop.py      # 以后写的循环刷本
+├── myfun/                   # 工具函数模块（你已有）
+│   ├── find_button.py
+│   ├── wait_for.py
+│   ├── swipe.py
+│   └── adb_utils.py         # 建议新增，放ADB命令封装
+├── template/                # 模板图片
+│   ├── chaldea_door.png
+│   ├── daily_task.png
+│   └── ...
+├── screen/                  # 截图缓存（可以定期清理）
+│   └── screen.png
+└── config.py                # 建议新增，放所有可配置参数
+```
+
+这样做的好处：模板和截图不会混在一起，工具函数可以复用到以后所有脚本，配置文件统一管理参数。
+
+---
+
+### 🔧 二、代码重复怎么消除？
+
+你代码里有一个重复了无数次的模式：
+
+```python
+subprocess.run("adb ... screencap ...")
+subprocess.run("adb ... pull ...")
+wait_for.wait_for_file(...)
+```
+
+建议封装成一个函数，放在 `myfun/adb_utils.py` 里：
+
+```python
+def capture_screen(device, save_path):
+    """截图并拉到本地，返回是否成功"""
+    subprocess.run(f"adb -s {device} shell screencap -p /sdcard/screen.png", shell=True)
+    subprocess.run(f"adb -s {device} pull /sdcard/screen.png {save_path}", shell=True)
+    return wait_for.wait_for_file(save_path)
+```
+
+同样，你那个“等到某个按钮出现”的逻辑也反复出现，可以封装：
+
+```python
+def wait_for_button(screen_path, template_path, device, save_path, threshold=0.8):
+    """循环截图直到找到按钮，返回坐标"""
+    while True:
+        if not capture_screen(device, save_path):
+            continue
+        result = find_button.find_button(screen_path, template_path, threshold)
+        if result:
+            return result
+```
+
+---
+
+### 📝 三、硬编码参数怎么灵活化？
+
+把设备ID、路径、阈值放进 `config.py`：
+
+```python
+# config.py
+DEVICE = "127.0.0.1:16384"
+SCREEN_PATH = "D:/fgo_bot/screen/screen.png"
+TEMPLATE_DIR = "D:/fgo_bot/template"
+SWIPE_START = (1250, 1000)
+SWIPE_END = (1250, 150)
+SWIPE_DURATION = 650
+```
+
+以后所有脚本统一 `from config import *`，修改参数只需改一个文件，不需要满世界查找替换。
+
+---
+
+### 💬 四、注释怎么写才高效？
+
+你已经有写 docstring 的习惯，这非常好。补充两个小技巧：
+
+**1. 注释解释“为什么”，而不是“做了什么”**
+
+```python
+# ❌ 无意义注释
+x = x + 1  # x加1
+
+# ✅ 有意义的注释
+x = x + 1  # 跳过第一个助战位，防止选到系统默认从者
+```
+
+**2. 用注释分隔逻辑块**
+
+```python
+# ==================== 阶段1：进入迦勒底之门 ====================
+...
+# ==================== 阶段2：滑动找每日任务 ====================
+...
+```
+
+这样你自己一周后再看，一眼就能定位每个阶段。
+
+---
+
+### ⏱️ 五、速度慢，正常吗？
+
+**非常正常，而且恰恰说明你在真正学习。**
+
+你两个小时完成“完整的一步”，包含：分析需求 → 设计逻辑 → 编写代码 → 处理异常 → 从头运行验证。这是标准的开发流程，不是“写代码慢”。视频里那些看似很快的人，要么剪掉了调试过程，要么用的是已经跑通的框架。
+
+你是从零独立开发，每一步都在同时训练**逻辑设计、调试定位、代码组织**三种能力。这个速度在一开始完全是正常的，甚至可以说比大多数初学者快得多。随着你的模块积累和调试经验增多，后续步骤会越来越快。
+
+---
+
+### 📌 当前阶段的建议
+
+1. **先别急着大规模重构**。你现在的代码虽然重复多，但**能跑通就是最大的成功**。建议先把“进入战斗→等待战斗结束→点击结算→循环”这条核心链跑通，得到一个完整的 MVP（最小可行产品）。
+
+2. **跑通后再重构**。把所有脚本里重复的截图、等待、找按钮逻辑，统一抽取到 `myfun` 里。重构时你有完整的功能作为对照，不容易改出 Bug。
+
+3. **重构后再加复杂度**。比如处理战斗中掉线、升级、好友申请弹窗等异常。
+
+你不是在做无用功，你是在用一个完整的项目，把 Python 基础、自动化思维、工程调试、模块化设计全部串起来了。这正是 AI 专业最需要的实战能力。继续往前推核心链，重构的事等 MVP 跑通再说。

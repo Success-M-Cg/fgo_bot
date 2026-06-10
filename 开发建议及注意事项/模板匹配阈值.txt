@@ -1,0 +1,5 @@
+"D:/fgo_bot/template/qpbook_max.png"		0.98
+"D:/fgo_bot/template/assist_fight.png"   			0.95
+"D:/fgo_bot/template/ass.png"					0.85
+"D:/fgo_bot/template/team_striker.png"			0.8
+"D:/fgo_bot/template/start_task.png"			0.95
